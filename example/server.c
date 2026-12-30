@@ -1,6 +1,8 @@
+#include <inttypes.h>
 #include <stdio.h>
 
 #include "esp_log.h"
+#include "esp_random.h"
 
 #include "mcp.h"
 #include "mcp_server.h"
@@ -27,9 +29,18 @@ const char *set_volume(int n_args, property_t *args)
 
 void app_main(void)
 {
+    // broker.emqx.io gives each username its own topic space. Use the same
+    // username in the MCP client. Set one here, or leave it empty to generate one.
+    static char username[64] = "";
+    if (username[0] == '\0') {
+        snprintf(username, sizeof(username), "emqx-%08" PRIx32 "%08" PRIx32,
+                 esp_random(), esp_random());
+    }
+    ESP_LOGI("mcp server", "Username: %s", username);
+
     mcp_server_t *server = mcp_server_init(
         "ESP32 Demo Server", "A demo server for ESP32 using MCP over MQTT",
-        "mqtt://broker.emqx.io", "esp32-demo-server-client", NULL, NULL,
+        "mqtt://broker.emqx.io", "esp32-demo-server-client", username, NULL,
         NULL);
 
     mcp_tool_t tools[] = {
